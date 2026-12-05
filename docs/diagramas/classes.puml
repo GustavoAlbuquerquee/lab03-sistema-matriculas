@@ -1,0 +1,544 @@
+@startuml classes
+title Diagrama de Classes - Modelo de Domínio (br.pucminas.matriculas.model)
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+abstract class Usuario {
+  - id : String
+  - login : String {unique}
+  - senhaHash : String {JsonIgnore}
+  - nome : String
+  - perfil : Perfil
+  # Usuario(perfil : Perfil)
+}
+
+class Aluno <<Document alunos>> {
+  - matricula : String {unique}
+  - curso : Curso
+  + Aluno()
+}
+
+class Professor <<Document professores>> {
+  + Professor()
+}
+
+class Secretaria <<Document secretarias>> {
+  + Secretaria()
+}
+
+class Curso <<Document cursos>> {
+  - id : String
+  - nome : String {unique}
+  - creditos : int
+  - disciplinas : List<Disciplina> {transient}
+}
+
+class Disciplina <<Document disciplinas>> {
+  + {static} MAXIMO_ALUNOS : int = 60
+  + {static} MINIMO_ALUNOS : int = 3
+  - id : String
+  - codigo : String
+  - nome : String
+  - creditos : int
+  - curso : Curso
+  - professor : Professor
+  - semestre : String
+  - vagas : int = 60
+  - inscritos : int
+  - status : StatusDisciplina = ABERTA
+  + getVagasDisponiveis() : int
+  + aceitaInscricoes() : boolean
+  + emPeriodoDeInscricao() : boolean
+  + atualizarInscritos(total : long) : void
+  + encerrarPeriodo() : void
+}
+
+class PeriodoMatricula <<Document periodos>> {
+  - id : String
+  - semestre : String {unique}
+  - dataInicio : LocalDate
+  - dataFim : LocalDate
+  - aberto : boolean = true
+  - dataEncerramento : LocalDateTime
+  + PeriodoMatricula(semestre : String, dataInicio : LocalDate, dataFim : LocalDate)
+  + permiteMatricula(data : LocalDate) : boolean
+  + encerrar() : void
+}
+
+class Matricula <<Document matriculas>> {
+  - id : String
+  - aluno : Aluno
+  - disciplina : Disciplina
+  - semestre : String
+  - tipo : TipoMatricula
+  - status : StatusMatricula = ATIVA
+  - dataMatricula : LocalDateTime = now()
+  - dataCancelamento : LocalDateTime
+  + Matricula(aluno : Aluno, disciplina : Disciplina, tipo : TipoMatricula)
+  + isAtiva() : boolean
+  + cancelar() : void
+  + cancelarPorDisciplina() : void
+}
+
+class Cobranca <<Document cobrancas>> {
+  - id : String
+  - aluno : Aluno
+  - semestre : String
+  - itens : List<ItemCobranca>
+  - totalCreditos : int
+  - valorTotal : BigDecimal
+  - status : StatusCobranca = EMITIDA
+  - dataGeracao : LocalDateTime = now()
+  + Cobranca(aluno : Aluno, semestre : String)
+  + adicionarItem(disciplina : Disciplina, valorPorCredito : BigDecimal) : void
+  + correspondeA(matriculas : List<Matricula>) : boolean
+  + substituir() : void
+  + cancelar() : void
+}
+
+class ItemCobranca <<embedded>> {
+  - disciplinaId : String
+  - codigo : String
+  - nome : String
+  - creditos : int
+  - valor : BigDecimal
+}
+
+enum Perfil {
+  ALUNO
+  PROFESSOR
+  SECRETARIA
+}
+
+enum StatusDisciplina {
+  ABERTA
+  ENCERRADA
+  ATIVA
+  CANCELADA
+}
+
+enum TipoMatricula {
+  OBRIGATORIA(4)
+  OPTATIVA(2)
+  - limite : int
+  - descricaoPlural : String
+  + getLimite() : int
+  + getDescricaoPlural() : String
+}
+
+enum StatusMatricula {
+  ATIVA
+  CANCELADA
+  DISCIPLINA_CANCELADA
+}
+
+enum StatusCobranca {
+  EMITIDA
+  SUBSTITUIDA
+  CANCELADA
+}
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Secretaria
+Usuario --> Perfil
+
+Aluno "0..*" --> "1" Curso : curso
+Curso "1" -- "0..*" Disciplina : é constituído por >
+Disciplina "0..*" --> "1" Professor : professor
+Disciplina --> StatusDisciplina
+Matricula "0..*" --> "1" Aluno : aluno
+Matricula "0..*" --> "1" Disciplina : disciplina
+Matricula --> TipoMatricula
+Matricula --> StatusMatricula
+Cobranca "0..*" --> "1" Aluno : aluno
+Cobranca "1" *-- "1..*" ItemCobranca : itens
+Cobranca --> StatusCobranca
+PeriodoMatricula "1" .. "0..*" Disciplina : semestre
+PeriodoMatricula "1" .. "0..*" Matricula : semestre
+
+note right of Disciplina
+  atualizarInscritos(): ABERTA <-> ENCERRADA
+  ao atingir o número de vagas (máx. 60).
+  encerrarPeriodo(): ATIVA se inscritos >= 3,
+  senão CANCELADA.
+end note
+
+note bottom of Curso
+  Disciplina guarda a referência ao curso
+  (@DocumentReference); a lista disciplinas
+  é preenchida pelo CursoService.
+end note
+
+note bottom of Matricula
+  Máximo por aluno e semestre:
+  4 OBRIGATORIA + 2 OPTATIVA
+end note
+
+note bottom of Cobranca
+  Gerada pelo SistemaCobrancas quando o
+  aluno confirma a inscrição; uma nova
+  notificação SUBSTITUI a anterior.
+end note
+@enduml
+
+@startuml classes-camadas
+title Diagrama de Classes - Camadas (controller, service, repository, dto, config, exception)
+skinparam classAttributeIconSize 0
+hide empty members
+
+package controller {
+  class AuthController <<RestController>> {
+    + me(auth : Authentication) : Usuario
+  }
+  class CursoController <<RestController>> {
+    + listar() : List<Curso>
+    + detalhar(id : String) : Curso
+    + criar(req : CursoRequest) : Curso
+    + atualizar(id : String, req : CursoRequest) : Curso
+    + excluir(id : String) : void
+  }
+  class ProfessorController <<RestController>> {
+    + listar() : List<Professor>
+    + buscar(id : String) : Professor
+    + criar(req : ProfessorRequest) : Professor
+    + atualizar(id : String, req : ProfessorRequest) : Professor
+    + excluir(id : String) : void
+  }
+  class AlunoController <<RestController>> {
+    + listar() : List<Aluno>
+    + buscar(id : String) : Aluno
+    + criar(req : AlunoRequest) : Aluno
+    + atualizar(id : String, req : AlunoRequest) : Aluno
+    + excluir(id : String) : void
+  }
+  class DisciplinaController <<RestController>> {
+    + listar() : List<Disciplina>
+    + ofertadas(auth : Authentication) : List<Disciplina>
+    + minhas(auth : Authentication) : List<Disciplina>
+    + alunos(id : String, auth : Authentication) : List<Matricula>
+    + criar(req : DisciplinaRequest) : Disciplina
+    + atualizar(id : String, req : DisciplinaRequest) : Disciplina
+    + excluir(id : String) : void
+  }
+  class PeriodoMatriculaController <<RestController>> {
+    + listar() : List<PeriodoMatricula>
+    + atual() : ResponseEntity<PeriodoMatricula>
+    + abrir(req : PeriodoRequest) : PeriodoMatricula
+    + encerrar(id : String) : EncerramentoResponse
+  }
+  class MatriculaController <<RestController>> {
+    + listar(auth : Authentication) : List<Matricula>
+    + matricular(req : MatriculaRequest, auth : Authentication) : Matricula
+    + cancelar(id : String, auth : Authentication) : Matricula
+    + inscricao(auth : Authentication) : InscricaoResponse
+    + confirmar(auth : Authentication) : Cobranca
+  }
+  class CobrancaController <<RestController>> {
+    + listar() : List<Cobranca>
+  }
+  class GlobalExceptionHandler <<RestControllerAdvice>> {
+    + regraNegocio(ex : RegraNegocioException, req) : ResponseEntity
+    + naoEncontrado(ex : RecursoNaoEncontradoException, req) : ResponseEntity
+    + acessoNegado(ex : AcessoNegadoException, req) : ResponseEntity
+    + status(ex : ResponseStatusException, req) : ResponseEntity
+    + validacao(ex : MethodArgumentNotValidException, req) : ResponseEntity
+    + corpoInvalido(ex : HttpMessageNotReadableException, req) : ResponseEntity
+    + integridade(ex : DataIntegrityViolationException, req) : ResponseEntity
+    - corpo(status : HttpStatus, mensagem : String, req) : ResponseEntity
+  }
+}
+
+package service {
+  class UsuarioService <<Service>> {
+    + loadUserByUsername(login : String) : UserDetails
+    + buscarPorLogin(login : String) : Optional<Usuario>
+    + atual(auth : Authentication) : Usuario
+    + validarLoginDisponivel(login : String) : void
+    + codificarSenha(senha : String) : String
+  }
+  class CursoService <<Service>> {
+    + listar() : List<Curso>
+    + detalhar(id : String) : Curso
+    + buscar(id : String) : Curso
+    + criar(req : CursoRequest) : Curso
+    + atualizar(id : String, req : CursoRequest) : Curso
+    + excluir(id : String) : void
+    - carregarDisciplinas(curso : Curso) : void
+  }
+  class ProfessorService <<Service>> {
+    + listar() : List<Professor>
+    + buscar(id : String) : Professor
+    + criar(req : ProfessorRequest) : Professor
+    + atualizar(id : String, req : ProfessorRequest) : Professor
+    + excluir(id : String) : void
+  }
+  class AlunoService <<Service>> {
+    + listar() : List<Aluno>
+    + buscar(id : String) : Aluno
+    + criar(req : AlunoRequest) : Aluno
+    + atualizar(id : String, req : AlunoRequest) : Aluno
+    + excluir(id : String) : void
+    - preencher(aluno : Aluno, req : AlunoRequest, login : String, numero : String) : void
+  }
+  class DisciplinaService <<Service>> {
+    + listar() : List<Disciplina>
+    + buscar(id : String) : Disciplina
+    + criar(req : DisciplinaRequest) : Disciplina
+    + atualizar(id : String, req : DisciplinaRequest) : Disciplina
+    + excluir(id : String) : void
+    + ofertadas(usuario : Usuario) : List<Disciplina>
+    + doProfessor(usuario : Usuario) : List<Disciplina>
+    + alunosMatriculados(id : String, usuario : Usuario) : List<Matricula>
+    - validarSemestreNaoEncerrado(semestre : String) : void
+    - vagas(req : DisciplinaRequest) : int
+    - preencher(disciplina : Disciplina, req : DisciplinaRequest, codigo : String) : void
+  }
+  class PeriodoMatriculaService <<Service>> {
+    + listar() : List<PeriodoMatricula>
+    + atual() : Optional<PeriodoMatricula>
+    + buscarPorSemestre(semestre : String) : Optional<PeriodoMatricula>
+    + buscar(id : String) : PeriodoMatricula
+    + exigirPeriodoAberto() : PeriodoMatricula
+    + abrir(req : PeriodoRequest) : PeriodoMatricula
+    + encerrar(id : String) : EncerramentoResponse
+    - sincronizarCobrancas(semestre : String) : int
+  }
+  class MatriculaService <<Service>> {
+    + listarDoAluno(usuario : Usuario) : List<Matricula>
+    + inscricao(usuario : Usuario) : InscricaoResponse
+    + matricular(usuario : Usuario, req : MatriculaRequest) : Matricula
+    + cancelar(usuario : Usuario, id : String) : Matricula
+    + confirmarInscricao(usuario : Usuario) : Cobranca
+    - exigirAluno(usuario : Usuario) : Aluno
+    - contar(matriculas : List<Matricula>, tipo : TipoMatricula) : long
+  }
+  interface SistemaCobrancas {
+    + notificarInscricao(aluno : Aluno, semestre : String, matriculas : List<Matricula>) : Optional<Cobranca>
+    + buscarVigente(aluno : Aluno, semestre : String) : Optional<Cobranca>
+    + listarVigentes(semestre : String) : List<Cobranca>
+    + listar() : List<Cobranca>
+  }
+  class CobrancaService <<Service>> {
+    - valorPorCredito : BigDecimal
+    + notificarInscricao(aluno : Aluno, semestre : String, matriculas : List<Matricula>) : Optional<Cobranca>
+    + buscarVigente(aluno : Aluno, semestre : String) : Optional<Cobranca>
+    + listarVigentes(semestre : String) : List<Cobranca>
+    + listar() : List<Cobranca>
+  }
+  interface UserDetailsService
+}
+
+package repository {
+  interface "MongoRepository<T, String>" as MongoRepository <<Spring Data>>
+  interface AlunoRepository {
+    + findByLogin(login : String) : Optional<Aluno>
+    + existsByLogin(login : String) : boolean
+    + existsByMatricula(matricula : String) : boolean
+    + existsByCurso(curso : Curso) : boolean
+    + findAllByOrderByNomeAsc() : List<Aluno>
+  }
+  interface ProfessorRepository {
+    + findByLogin(login : String) : Optional<Professor>
+    + existsByLogin(login : String) : boolean
+    + findAllByOrderByNomeAsc() : List<Professor>
+  }
+  interface SecretariaRepository {
+    + findByLogin(login : String) : Optional<Secretaria>
+    + existsByLogin(login : String) : boolean
+  }
+  interface CursoRepository {
+    + existsByNome(nome : String) : boolean
+    + findAllByOrderByNomeAsc() : List<Curso>
+  }
+  interface DisciplinaRepository {
+    + findAllByOrderBySemestreDescCodigoAsc() : List<Disciplina>
+    + findBySemestre(semestre : String) : List<Disciplina>
+    + findByCursoOrderBySemestreDescCodigoAsc(curso : Curso) : List<Disciplina>
+    + findByCursoAndSemestreOrderByCodigoAsc(curso : Curso, semestre : String) : List<Disciplina>
+    + findByProfessorOrderBySemestreDescCodigoAsc(professor : Professor) : List<Disciplina>
+    + existsByCurso(curso : Curso) : boolean
+    + existsByProfessor(professor : Professor) : boolean
+    + existsByCodigoAndSemestre(codigo : String, semestre : String) : boolean
+  }
+  interface PeriodoMatriculaRepository {
+    + findFirstByAbertoTrue() : Optional<PeriodoMatricula>
+    + findFirstByOrderByDataInicioDesc() : Optional<PeriodoMatricula>
+    + findBySemestre(semestre : String) : Optional<PeriodoMatricula>
+    + existsBySemestre(semestre : String) : boolean
+    + findAllByOrderByDataInicioDesc() : List<PeriodoMatricula>
+  }
+  interface MatriculaRepository {
+    + findByAlunoOrderByDataMatriculaDesc(aluno : Aluno) : List<Matricula>
+    + findByAlunoAndSemestreOrderByDataMatriculaAsc(aluno : Aluno, semestre : String) : List<Matricula>
+    + findByAlunoAndSemestreAndStatus(aluno : Aluno, semestre : String, status : StatusMatricula) : List<Matricula>
+    + findByDisciplinaAndStatus(disciplina : Disciplina, status : StatusMatricula) : List<Matricula>
+    + findByDisciplinaAndStatusNot(disciplina : Disciplina, status : StatusMatricula) : List<Matricula>
+    + countByDisciplinaAndStatus(disciplina : Disciplina, status : StatusMatricula) : long
+    + existsByDisciplina(disciplina : Disciplina) : boolean
+    + existsByAluno(aluno : Aluno) : boolean
+  }
+  interface CobrancaRepository {
+    + findAllByOrderByDataGeracaoDesc() : List<Cobranca>
+    + findBySemestreAndStatus(semestre : String, status : StatusCobranca) : List<Cobranca>
+    + findByAlunoAndSemestreAndStatus(aluno : Aluno, semestre : String, status : StatusCobranca) : List<Cobranca>
+  }
+}
+
+package dto {
+  class CursoRequest <<record>> {
+    + nome : String
+    + creditos : Integer
+  }
+  class DisciplinaRequest <<record>> {
+    + codigo : String
+    + nome : String
+    + creditos : Integer
+    + cursoId : String
+    + professorId : String
+    + semestre : String
+    + vagas : Integer
+  }
+  class ProfessorRequest <<record>> {
+    + nome : String
+    + login : String
+    + senha : String
+  }
+  class AlunoRequest <<record>> {
+    + nome : String
+    + login : String
+    + senha : String
+    + matricula : String
+    + cursoId : String
+  }
+  class PeriodoRequest <<record>> {
+    + semestre : String
+    + dataInicio : LocalDate
+    + dataFim : LocalDate
+  }
+  class MatriculaRequest <<record>> {
+    + disciplinaId : String
+    + tipo : TipoMatricula
+  }
+  class InscricaoResponse <<record>> {
+    + periodo : PeriodoMatricula
+    + matriculas : List<Matricula>
+    + obrigatorias : long
+    + optativas : long
+    + limiteObrigatorias : int
+    + limiteOptativas : int
+    + cobranca : Cobranca
+    + confirmada : boolean
+  }
+  class EncerramentoResponse <<record>> {
+    + periodo : PeriodoMatricula
+    + disciplinasAtivas : List<Disciplina>
+    + disciplinasCanceladas : List<Disciplina>
+    + matriculasCanceladas : int
+    + cobrancasAtualizadas : int
+  }
+}
+
+package exception {
+  class RegraNegocioException
+  class RecursoNaoEncontradoException
+  class AcessoNegadoException
+  class RuntimeException
+}
+
+package config {
+  class SecurityConfig <<Configuration>> {
+    + filterChain(http : HttpSecurity) : SecurityFilterChain
+    + passwordEncoder() : PasswordEncoder
+    + corsConfigurationSource(origens : String[]) : CorsConfigurationSource
+  }
+  class DataLoader <<Component>> {
+    - {static} SENHA_PADRAO : String = "123456"
+    + run(args : String...) : void
+    - criarSecretaria() : void
+    - criarDisciplina(codigo, nome, creditos, curso, professor, semestre) : Disciplina
+    - criarAluno(nome, login, matricula, curso) : Aluno
+    - matricular(aluno : Aluno, disciplina : Disciplina, tipo : TipoMatricula) : void
+    - {static} proximoSemestre(hoje : LocalDate) : String
+  }
+  interface CommandLineRunner
+}
+
+RuntimeException <|-- RegraNegocioException
+RuntimeException <|-- RecursoNaoEncontradoException
+RuntimeException <|-- AcessoNegadoException
+
+UserDetailsService <|.. UsuarioService
+SistemaCobrancas <|.. CobrancaService
+CommandLineRunner <|.. DataLoader
+MongoRepository <|-- AlunoRepository
+MongoRepository <|-- ProfessorRepository
+MongoRepository <|-- SecretariaRepository
+MongoRepository <|-- CursoRepository
+MongoRepository <|-- DisciplinaRepository
+MongoRepository <|-- PeriodoMatriculaRepository
+MongoRepository <|-- MatriculaRepository
+MongoRepository <|-- CobrancaRepository
+
+AuthController --> UsuarioService
+CursoController --> CursoService
+ProfessorController --> ProfessorService
+AlunoController --> AlunoService
+DisciplinaController --> DisciplinaService
+DisciplinaController --> UsuarioService
+PeriodoMatriculaController --> PeriodoMatriculaService
+MatriculaController --> MatriculaService
+MatriculaController --> UsuarioService
+CobrancaController --> SistemaCobrancas
+
+UsuarioService --> SecretariaRepository
+UsuarioService --> ProfessorRepository
+UsuarioService --> AlunoRepository
+CursoService --> CursoRepository
+CursoService --> DisciplinaRepository
+CursoService --> AlunoRepository
+ProfessorService --> ProfessorRepository
+ProfessorService --> DisciplinaRepository
+ProfessorService --> UsuarioService
+AlunoService --> AlunoRepository
+AlunoService --> MatriculaRepository
+AlunoService --> CursoService
+AlunoService --> UsuarioService
+DisciplinaService --> DisciplinaRepository
+DisciplinaService --> MatriculaRepository
+DisciplinaService --> CursoService
+DisciplinaService --> ProfessorService
+DisciplinaService --> PeriodoMatriculaService
+PeriodoMatriculaService --> PeriodoMatriculaRepository
+PeriodoMatriculaService --> DisciplinaRepository
+PeriodoMatriculaService --> MatriculaRepository
+PeriodoMatriculaService --> SistemaCobrancas
+MatriculaService --> MatriculaRepository
+MatriculaService --> DisciplinaRepository
+MatriculaService --> PeriodoMatriculaService
+MatriculaService --> SistemaCobrancas
+CobrancaService --> CobrancaRepository
+
+UsuarioService ..> SecurityConfig : usa PasswordEncoder
+DataLoader ..> SecretariaRepository
+DataLoader ..> CursoService
+DataLoader ..> ProfessorService
+DataLoader ..> AlunoService
+DataLoader ..> DisciplinaService
+DataLoader ..> PeriodoMatriculaService
+DataLoader ..> MatriculaService
+
+note bottom of SistemaCobrancas
+  Porta para o sistema de cobranças externo.
+  MatriculaService e PeriodoMatriculaService
+  dependem da interface, não da implementação.
+end note
+
+note bottom of GlobalExceptionHandler
+  RegraNegocioException -> 422
+  RecursoNaoEncontradoException -> 404
+  AcessoNegadoException -> 403
+  JSON {timestamp, status, error, message, path}
+end note
+@enduml

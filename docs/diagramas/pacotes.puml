@@ -1,0 +1,118 @@
+@startuml pacotes
+title Diagrama de Pacotes - Visão Lógica (Sistema de Matrículas)
+skinparam packageStyle folder
+left to right direction
+
+package "Frontend (React + Vite)" as FE {
+  package "app (src)" as fe_app {
+    [main.jsx]
+    [App.jsx]
+  }
+  package "pages" as fe_pages {
+    [Login]
+    package "secretaria" as fe_sec {
+      [Periodos]
+      [Disciplinas]
+      [Cursos]
+      [Professores]
+      [Alunos]
+      [Cobrancas]
+    }
+    package "aluno" as fe_aluno {
+      [MinhaMatricula]
+      [Historico]
+    }
+    package "professor" as fe_prof {
+      [MinhasDisciplinas]
+    }
+  }
+  package "components" as fe_components {
+    [ui]
+    [AlunosDaDisciplina]
+  }
+  package "api (src)" as fe_api {
+    [api.js]
+    [util.js]
+  }
+}
+
+package "Backend (Spring Boot, br.pucminas.matriculas)" as BE {
+  [MatriculasApplication]
+  package "controller" as be_controller {
+    [AuthController]
+    [CursoController]
+    [DisciplinaController]
+    [ProfessorController]
+    [AlunoController]
+    [PeriodoMatriculaController]
+    [MatriculaController]
+    [CobrancaController]
+    [GlobalExceptionHandler]
+  }
+  package "service" as be_service {
+    [UsuarioService]
+    [CursoService]
+    [DisciplinaService]
+    [ProfessorService]
+    [AlunoService]
+    [PeriodoMatriculaService]
+    [MatriculaService]
+    [SistemaCobrancas] as s_cobrancas
+    [CobrancaService]
+  }
+  package "repository" as be_repository {
+    [AlunoRepository]
+    [ProfessorRepository]
+    [SecretariaRepository]
+    [CursoRepository]
+    [DisciplinaRepository]
+    [PeriodoMatriculaRepository]
+    [MatriculaRepository]
+    [CobrancaRepository]
+  }
+  package "model" as be_model {
+    [Usuario · Aluno · Professor · Secretaria]
+    [Curso · Disciplina · PeriodoMatricula]
+    [Matricula · Cobranca · ItemCobranca]
+    [Perfil · StatusDisciplina · TipoMatricula · StatusMatricula · StatusCobranca]
+  }
+  package "dto" as be_dto {
+    [Requests e Responses (records)]
+  }
+  package "exception" as be_exception {
+    [RegraNegocioException]
+    [RecursoNaoEncontradoException]
+    [AcessoNegadoException]
+  }
+  package "config" as be_config {
+    [SecurityConfig]
+    [DataLoader]
+  }
+}
+
+database "MongoDB Atlas" as DB
+
+fe_app ..> fe_pages : <<use>>
+fe_app ..> fe_api : <<use>>
+fe_pages ..> fe_components : <<use>>
+fe_pages ..> fe_api : <<use>>
+fe_components ..> fe_api : <<use>>
+fe_api ..> be_controller : HTTP/JSON\n(REST + Basic Auth)
+
+be_controller ..> be_service : <<use>>
+be_controller ..> be_dto : <<use>>
+be_controller ..> be_exception : <<use>>
+be_service ..> be_repository : <<use>>
+be_service ..> be_model : <<use>>
+be_service ..> be_dto : <<use>>
+be_service ..> be_exception : <<use>>
+be_repository ..> be_model : <<use>>
+be_config ..> be_service : <<use>>
+be_config ..> be_repository : <<use>>
+be_repository ..> DB : Spring Data MongoDB\n(MONGODB_URI)
+
+note bottom of DB
+  Sem a variável MONGODB_URI, a aplicação
+  usa mongodb://localhost:27017/matriculas
+end note
+@enduml
