@@ -8,6 +8,11 @@ function proximoSemestre() {
   return d.getMonth() < 6 ? `${d.getFullYear()}/2` : `${d.getFullYear() + 1}/1`
 }
 
+function semestreSeguinte(semestre) {
+  const [ano, numero] = semestre.split('/')
+  return numero === '1' ? `${ano}/2` : `${Number(ano) + 1}/1`
+}
+
 export default function Periodos() {
   const [periodos, setPeriodos] = useState(null)
   const [disciplinas, setDisciplinas] = useState([])
@@ -23,6 +28,9 @@ export default function Periodos() {
       const [p, d] = await Promise.all([api.get('/api/periodos'), api.get('/api/disciplinas')])
       setPeriodos(p)
       setDisciplinas(d)
+      if (p.length > 0) {
+        setForm((f) => ({ ...f, semestre: semestreSeguinte(p[0].semestre) }))
+      }
     } catch (err) {
       setErro(err.message)
       setPeriodos([])

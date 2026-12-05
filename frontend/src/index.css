@@ -665,6 +665,7 @@ button:focus-visible {
 
 .check input {
   width: auto;
+  min-width: 0;
 }
 
 .modal-backdrop {
