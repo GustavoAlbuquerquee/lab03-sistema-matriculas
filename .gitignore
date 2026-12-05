@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+target/
+dist/
+.idea/
+.vscode/
+*.log
+mongo-data/
+data/db/
+*.iml
+.DS_Store
