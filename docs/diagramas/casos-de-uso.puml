@@ -1,0 +1,78 @@
+@startuml casos-de-uso
+title Diagrama de Casos de Uso - Sistema de Matrículas
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Usuário" as Usuario
+actor "Aluno" as Aluno
+actor "Professor" as Professor
+actor "Secretaria" as Secretaria
+actor "Sistema de Cobranças" as Cobrancas <<sistema externo>>
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Secretaria
+
+rectangle "Sistema de Matrículas" {
+  usecase "Realizar login" as UC01
+  usecase "Manter cursos" as UC02
+  usecase "Manter disciplinas\n(gerar currículo do semestre)" as UC03
+  usecase "Manter professores" as UC04
+  usecase "Manter alunos" as UC05
+  usecase "Abrir período de matrícula" as UC06
+  usecase "Encerrar período de matrícula" as UC07
+  usecase "Ativar ou cancelar disciplinas\n(mínimo de 3 alunos)" as UC08
+  usecase "Consultar cobranças geradas" as UC09
+  usecase "Consultar disciplinas ofertadas" as UC10
+  usecase "Matricular-se em disciplina\n(4 obrigatórias + 2 optativas)" as UC11
+  usecase "Cancelar matrícula" as UC12
+  usecase "Confirmar inscrição no semestre" as UC13
+  usecase "Notificar sistema de cobranças" as UC14
+  usecase "Consultar minhas matrículas" as UC15
+  usecase "Consultar alunos matriculados\nna disciplina" as UC16
+}
+
+Usuario --> UC01
+
+Secretaria --> UC02
+Secretaria --> UC03
+Secretaria --> UC04
+Secretaria --> UC05
+Secretaria --> UC06
+Secretaria --> UC07
+Secretaria --> UC09
+Secretaria --> UC16
+
+Aluno --> UC10
+Aluno --> UC11
+Aluno --> UC12
+Aluno --> UC13
+Aluno --> UC15
+
+Professor --> UC16
+
+UC14 --> Cobrancas
+
+UC07 ..> UC08 : <<include>>
+UC13 ..> UC14 : <<include>>
+UC14 ..> UC07 : <<extend>>
+UC11 ..> UC10 : <<include>>
+
+note right of UC11
+  Somente durante o período aberto.
+  Máximo de 60 alunos por disciplina:
+  ao atingir 60, as inscrições encerram.
+end note
+
+note right of UC08
+  Menos de 3 alunos: CANCELADA
+  3 ou mais alunos: ATIVA
+end note
+
+note bottom of UC14
+  No encerramento, as cobranças
+  vigentes são atualizadas quando
+  uma disciplina cobrada é cancelada
+end note
+@enduml
