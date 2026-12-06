@@ -84,32 +84,38 @@ export default function Periodos() {
       <Alert tipo="sucesso" onClose={() => setSucesso('')}>{sucesso}</Alert>
 
       {resultado && (
-        <div className="card resultado">
+        <div className="painel resultado">
           <h2>Período {resultado.periodo.semestre} encerrado</h2>
           <div className="stats">
-            <Stat rotulo="Disciplinas ativas" valor={resultado.disciplinasAtivas.length} destaque />
-            <Stat rotulo="Disciplinas canceladas" valor={resultado.disciplinasCanceladas.length} />
+            <Stat rotulo="Disciplinas ativas" valor={resultado.disciplinasAtivas.length} destaque={resultado.disciplinasAtivas.length > 0} />
+            <Stat
+              rotulo="Disciplinas canceladas"
+              valor={resultado.disciplinasCanceladas.length}
+              tom={resultado.disciplinasCanceladas.length > 0 ? 'erro' : undefined}
+            />
             <Stat rotulo="Matrículas canceladas" valor={resultado.matriculasCanceladas} detalhe="por disciplina cancelada" />
             <Stat rotulo="Cobranças atualizadas" valor={resultado.cobrancasAtualizadas} />
           </div>
           <div className="duas-colunas">
-            <div>
+            <div className="bloco-resultado bloco-ativas">
               <h3>Ativas no semestre</h3>
               <ul className="lista">
                 {resultado.disciplinasAtivas.map((d) => (
                   <li key={d.id}>
-                    {descreverDisciplina(d)} <span className="muted">({d.inscritos} alunos)</span>
+                    <span className="lista-item">{descreverDisciplina(d)}</span>{' '}
+                    <span className="muted lista-valor">({d.inscritos} {d.inscritos === 1 ? 'aluno' : 'alunos'})</span>
                   </li>
                 ))}
                 {resultado.disciplinasAtivas.length === 0 && <li className="muted">Nenhuma</li>}
               </ul>
             </div>
-            <div>
+            <div className="bloco-resultado bloco-canceladas">
               <h3>Canceladas (menos de 3 alunos)</h3>
               <ul className="lista">
                 {resultado.disciplinasCanceladas.map((d) => (
                   <li key={d.id}>
-                    {descreverDisciplina(d)} <span className="muted">({d.inscritos} alunos)</span>
+                    <span className="lista-item">{descreverDisciplina(d)}</span>{' '}
+                    <span className="muted lista-valor">({d.inscritos} {d.inscritos === 1 ? 'aluno' : 'alunos'})</span>
                   </li>
                 ))}
                 {resultado.disciplinasCanceladas.length === 0 && <li className="muted">Nenhuma</li>}
@@ -120,11 +126,13 @@ export default function Periodos() {
       )}
 
       {aberto ? (
-        <div className="card">
-          <div className="card-head">
+        <div className="painel periodo-aberto">
+          <div className="painel-topo">
             <div>
-              <span className="eyebrow">Período aberto</span>
-              <h2>Semestre {aberto.semestre}</h2>
+              <div className="titulo-com-selo">
+                <h2>Semestre {aberto.semestre}</h2>
+                <span className="badge badge-ok">Período aberto</span>
+              </div>
               <p className="muted">
                 De {formatData(aberto.dataInicio)} a {formatData(aberto.dataFim)}
               </p>
@@ -136,12 +144,17 @@ export default function Periodos() {
           <div className="stats">
             <Stat rotulo="Disciplinas ofertadas" valor={doSemestre.length} />
             <Stat rotulo="Inscrições ativas" valor={totalInscricoes} />
-            <Stat rotulo="Com 3 ou mais alunos" valor={vaoAtivar.length} detalhe="serão ativadas" destaque />
-            <Stat rotulo="Com menos de 3 alunos" valor={vaoCancelar.length} detalhe="serão canceladas" />
+            <Stat rotulo="Com 3 ou mais alunos" valor={vaoAtivar.length} detalhe="serão ativadas" destaque={vaoAtivar.length > 0} />
+            <Stat
+              rotulo="Com menos de 3 alunos"
+              valor={vaoCancelar.length}
+              detalhe="serão canceladas"
+              tom={vaoCancelar.length > 0 ? 'erro' : undefined}
+            />
           </div>
         </div>
       ) : (
-        <form className="card form form-grid" onSubmit={abrir}>
+        <form className="painel form form-grid" onSubmit={abrir}>
           <h2 className="field-full">Abrir novo período</h2>
           <Field label="Semestre" hint="Formato AAAA/1 ou AAAA/2">
             <input value={form.semestre} onChange={(e) => setForm({ ...form, semestre: e.target.value })} required />
@@ -153,7 +166,7 @@ export default function Periodos() {
             <input type="date" value={form.dataFim} onChange={(e) => setForm({ ...form, dataFim: e.target.value })} required />
           </Field>
           <div className="form-actions field-full">
-            <button type="submit" className="btn btn-primary" disabled={enviando}>
+            <button type="submit" className={`btn btn-primary${enviando ? ' is-busy' : ''}`} disabled={enviando}>
               {enviando ? 'Abrindo...' : 'Abrir período'}
             </button>
           </div>
@@ -164,7 +177,7 @@ export default function Periodos() {
       {periodos.length === 0 ? (
         <Empty titulo="Nenhum período cadastrado" />
       ) : (
-        <div className="table-wrap card card-flush">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -177,10 +190,14 @@ export default function Periodos() {
             <tbody>
               {periodos.map((p) => (
                 <tr key={p.id}>
-                  <td className="mono">{p.semestre}</td>
-                  <td>{formatData(p.dataInicio)}</td>
-                  <td>{formatData(p.dataFim)}</td>
-                  <td>
+                  <td className="mono cel-titulo cel-semestre">{p.semestre}</td>
+                  <td data-label="Início" className="data">
+                    {formatData(p.dataInicio)}
+                  </td>
+                  <td data-label="Término" className="data">
+                    {formatData(p.dataFim)}
+                  </td>
+                  <td data-label="Situação">
                     {p.aberto ? (
                       <span className="badge badge-ok">Aberto</span>
                     ) : (

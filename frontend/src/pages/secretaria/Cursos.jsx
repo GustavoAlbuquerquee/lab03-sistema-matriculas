@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api'
+import { IconeMais, IconeSeta } from '../../components/icones'
 import { Alert, Badge, Confirm, Empty, Field, Loading, Modal, PageHeader } from '../../components/ui'
 import { STATUS_DISCIPLINA } from '../../util'
 
@@ -27,7 +28,7 @@ function CursoForm({ inicial, onSalvo, onClose }) {
       <Alert onClose={() => setErro('')}>{erro}</Alert>
       <form className="form" onSubmit={salvar}>
         <Field label="Nome">
-          <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} required />
+          <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} required autoComplete="off" />
         </Field>
         <Field label="Número de créditos">
           <input type="number" min="1" value={form.creditos} onChange={(e) => setForm({ ...form, creditos: e.target.value })} required />
@@ -36,7 +37,7 @@ function CursoForm({ inicial, onSalvo, onClose }) {
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={enviando}>
+          <button type="submit" className={`btn btn-primary${enviando ? ' is-busy' : ''}`} disabled={enviando}>
             {enviando ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
@@ -85,6 +86,7 @@ export default function Cursos() {
     <section>
       <PageHeader titulo="Cursos" descricao="Cada curso tem nome, número de créditos e é constituído por várias disciplinas.">
         <button type="button" className="btn btn-primary" onClick={() => setEditando(null)}>
+          <IconeMais tamanho={18} />
           Novo curso
         </button>
       </PageHeader>
@@ -94,59 +96,73 @@ export default function Cursos() {
       {cursos.length === 0 ? (
         <Empty titulo="Nenhum curso cadastrado" />
       ) : (
-        <div className="lista-cards">
+        <div className="registro">
           {cursos.map((c) => (
-            <article key={c.id} className="card">
-              <div className="card-head">
-                <div>
-                  <h2>{c.nome}</h2>
-                  <p className="muted">
-                    {c.creditos} créditos · {c.disciplinas.length} disciplina(s)
-                  </p>
-                </div>
-                <div className="page-actions">
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAberto(aberto === c.id ? null : c.id)}>
-                    {aberto === c.id ? 'Ocultar disciplinas' : 'Ver disciplinas'}
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditando(c)}>
-                    Editar
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm texto-perigo" onClick={() => setExcluindo(c)}>
-                    Excluir
-                  </button>
-                </div>
-              </div>
-              {aberto === c.id &&
-                (c.disciplinas.length === 0 ? (
-                  <p className="muted">Nenhuma disciplina cadastrada para este curso.</p>
-                ) : (
-                  <div className="table-wrap">
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>Código</th>
-                          <th>Disciplina</th>
-                          <th>Semestre</th>
-                          <th className="num">Créditos</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {c.disciplinas.map((d) => (
-                          <tr key={d.id}>
-                            <td className="mono">{d.codigo}</td>
-                            <td>{d.nome}</td>
-                            <td className="mono">{d.semestre}</td>
-                            <td className="num">{d.creditos}</td>
-                            <td>
-                              <Badge status={d.status} rotulos={STATUS_DISCIPLINA} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+            <article key={c.id} className={`registro-item registro-sem-cota${aberto === c.id ? ' registro-aberto' : ''}`}>
+              <div className="registro-corpo">
+                <div className="registro-topo">
+                  <div className="registro-info">
+                    <h2>{c.nome}</h2>
+                    <p className="muted">
+                      {c.creditos} créditos · {c.disciplinas.length} disciplina(s)
+                    </p>
                   </div>
-                ))}
+                  <div className="registro-acoes">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm btn-alternar"
+                      aria-expanded={aberto === c.id}
+                      onClick={() => setAberto(aberto === c.id ? null : c.id)}
+                    >
+                      {aberto === c.id ? 'Ocultar disciplinas' : 'Ver disciplinas'}
+                      <IconeSeta tamanho={16} className="seta" />
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditando(c)}>
+                      Editar
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm texto-perigo" onClick={() => setExcluindo(c)}>
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+                {aberto === c.id &&
+                  (c.disciplinas.length === 0 ? (
+                    <p className="muted registro-detalhe">Nenhuma disciplina cadastrada para este curso.</p>
+                  ) : (
+                    <div className="registro-detalhe table-wrap table-plana">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>Código</th>
+                            <th>Disciplina</th>
+                            <th>Semestre</th>
+                            <th className="num">Créditos</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {c.disciplinas.map((d) => (
+                            <tr key={d.id} className={d.status === 'CANCELADA' ? 'linha-inativa' : undefined}>
+                              <td className="mono cel-codigo">{d.codigo}</td>
+                              <td className="cel-titulo">
+                                <span className="titulo-linha">{d.nome}</span>
+                              </td>
+                              <td data-label="Semestre" className="mono">
+                                {d.semestre}
+                              </td>
+                              <td data-label="Créditos" className="num">
+                                {d.creditos}
+                              </td>
+                              <td data-label="Status">
+                                <Badge status={d.status} rotulos={STATUS_DISCIPLINA} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+              </div>
             </article>
           ))}
         </div>

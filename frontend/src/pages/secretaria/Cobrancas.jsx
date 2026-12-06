@@ -46,7 +46,7 @@ export default function Cobrancas() {
       {visiveis.length === 0 ? (
         <Empty titulo="Nenhuma cobrança gerada">As cobranças aparecem quando os alunos confirmam a inscrição.</Empty>
       ) : (
-        <div className="table-wrap card card-flush">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -61,19 +61,29 @@ export default function Cobrancas() {
             </thead>
             <tbody>
               {visiveis.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    {c.aluno?.nome}
-                    <span className="sub">{c.aluno?.matricula}</span>
+                <tr key={c.id} className={c.status !== 'EMITIDA' ? 'linha-substituida' : undefined}>
+                  <td className="cel-titulo">
+                    <span className="titulo-linha">{c.aluno?.nome}</span>
+                    <span className="sub mono">{c.aluno?.matricula}</span>
                   </td>
-                  <td className="mono">{c.semestre}</td>
-                  <td>{c.itens.map((i) => i.codigo).join(', ')}</td>
-                  <td className="num">{c.totalCreditos}</td>
-                  <td className="num">{formatMoeda(c.valorTotal)}</td>
-                  <td>
+                  <td data-label="Semestre" className="mono">
+                    {c.semestre}
+                  </td>
+                  <td data-label="Disciplinas" className="mono">
+                    {c.itens.map((i) => i.codigo).join(', ')}
+                  </td>
+                  <td data-label="Créditos" className="num">
+                    {c.totalCreditos}
+                  </td>
+                  <td data-label="Valor" className="num valor">
+                    {formatMoeda(c.valorTotal)}
+                  </td>
+                  <td data-label="Status">
                     <Badge status={c.status} rotulos={STATUS_COBRANCA} />
                   </td>
-                  <td>{formatDataHora(c.dataGeracao)}</td>
+                  <td data-label="Gerada em" className="data">
+                    {formatDataHora(c.dataGeracao)}
+                  </td>
                 </tr>
               ))}
             </tbody>

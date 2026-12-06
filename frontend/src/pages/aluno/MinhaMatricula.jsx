@@ -26,6 +26,7 @@ export default function MinhaMatricula() {
   const [processando, setProcessando] = useState('')
   const [cancelando, setCancelando] = useState(null)
   const [confirmando, setConfirmando] = useState(false)
+  const [recente, setRecente] = useState(null)
 
   const carregar = useCallback(async () => {
     try {
@@ -51,6 +52,7 @@ export default function MinhaMatricula() {
     setProcessando(`${disciplina.id}-${tipo}`)
     try {
       await api.post('/api/matriculas', { disciplinaId: disciplina.id, tipo })
+      setRecente(disciplina.id)
       avisar('sucesso', `Matrícula em ${descreverDisciplina(disciplina)} realizada como ${TIPO_MATRICULA[tipo].toLowerCase()}.`)
       await carregar()
     } catch (err) {
@@ -111,16 +113,35 @@ export default function MinhaMatricula() {
         </Alert>
       )}
 
-      <div className="stats">
-        <Stat rotulo="Período" valor={aberto ? 'Aberto' : 'Encerrado'} detalhe={`até ${formatData(periodo.dataFim)}`} />
-        <Stat rotulo="Obrigatórias" valor={`${inscricao.obrigatorias}/${inscricao.limiteObrigatorias}`} />
-        <Stat rotulo="Optativas" valor={`${inscricao.optativas}/${inscricao.limiteOptativas}`} />
-        <Stat rotulo="Inscrição" valor={situacao.texto} detalhe={situacao.detalhe} destaque={inscricao.confirmada} />
-      </div>
+      <div className={`ficha-matricula${inscricao.confirmada ? ' ficha-confirmada' : ''}`}>
+        <div className="stats">
+          <Stat
+            rotulo="Período"
+            valor={aberto ? 'Aberto' : 'Encerrado'}
+            detalhe={`até ${formatData(periodo.dataFim)}`}
+            tom={aberto ? undefined : 'neutro'}
+          />
+          <Stat
+            rotulo="Obrigatórias"
+            valor={`${inscricao.obrigatorias}/${inscricao.limiteObrigatorias}`}
+            capacidade={{ usado: inscricao.obrigatorias, limite: inscricao.limiteObrigatorias }}
+          />
+          <Stat
+            rotulo="Optativas"
+            valor={`${inscricao.optativas}/${inscricao.limiteOptativas}`}
+            capacidade={{ usado: inscricao.optativas, limite: inscricao.limiteOptativas }}
+          />
+          <Stat
+            rotulo="Inscrição"
+            valor={situacao.texto}
+            detalhe={situacao.detalhe}
+            carimbo={inscricao.confirmada}
+            tom={inscricao.confirmada ? 'ok' : ativas.length > 0 ? 'alerta' : undefined}
+          />
+        </div>
 
-      {aberto && ativas.length > 0 && !inscricao.confirmada && (
-        <div className="card destaque">
-          <div className="card-head">
+        {aberto && ativas.length > 0 && !inscricao.confirmada && (
+          <div className="ficha-acao">
             <div>
               <h2>{inscricao.cobranca ? 'Suas matrículas mudaram' : 'Confirme sua inscrição'}</h2>
               <p className="muted">
@@ -129,18 +150,18 @@ export default function MinhaMatricula() {
                   : 'Ao confirmar, o sistema de cobranças é notificado para cobrar as disciplinas deste semestre.'}
               </p>
             </div>
-            <button type="button" className="btn btn-primary" onClick={() => setConfirmando(true)}>
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => setConfirmando(true)}>
               Confirmar inscrição
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <h2 className="section-title">Minhas matrículas no semestre</h2>
       {inscricao.matriculas.length === 0 ? (
         <Empty titulo="Você ainda não se matriculou">Escolha as disciplinas na lista de ofertadas abaixo.</Empty>
       ) : (
-        <div className="table-wrap card card-flush">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -154,19 +175,30 @@ export default function MinhaMatricula() {
             </thead>
             <tbody>
               {inscricao.matriculas.map((m) => (
-                <tr key={m.id} className={m.status !== 'ATIVA' ? 'linha-inativa' : undefined}>
-                  <td>
-                    {descreverDisciplina(m.disciplina)}
+                <tr
+                  key={m.id}
+                  className={
+                    m.status !== 'ATIVA'
+                      ? 'linha-inativa'
+                      : recente && m.disciplina?.id === recente
+                        ? 'linha-nova'
+                        : undefined
+                  }
+                >
+                  <td className="cel-titulo">
+                    <span className="titulo-linha">{descreverDisciplina(m.disciplina)}</span>
                     <span className="sub">
                       {m.disciplina?.creditos} créditos · <Badge status={m.disciplina?.status} rotulos={STATUS_DISCIPLINA} />
                     </span>
                   </td>
-                  <td>{m.disciplina?.professor?.nome}</td>
-                  <td>{TIPO_MATRICULA[m.tipo]}</td>
-                  <td>
+                  <td data-label="Professor">{m.disciplina?.professor?.nome}</td>
+                  <td data-label="Tipo">{TIPO_MATRICULA[m.tipo]}</td>
+                  <td data-label="Situação">
                     <Badge status={m.status} rotulos={STATUS_MATRICULA} />
                   </td>
-                  <td>{formatDataHora(m.dataCancelamento || m.dataMatricula)}</td>
+                  <td data-label="Data" className="data">
+                    {formatDataHora(m.dataCancelamento || m.dataMatricula)}
+                  </td>
                   <td className="acoes">
                     {m.status === 'ATIVA' && aberto && (
                       <button type="button" className="btn btn-ghost btn-sm texto-perigo" onClick={() => setCancelando(m)}>
@@ -182,22 +214,28 @@ export default function MinhaMatricula() {
       )}
 
       {inscricao.cobranca && (
-        <div className="card">
-          <div className="card-head">
+        <div className="recibo">
+          <div className="recibo-topo">
             <div>
-              <span className="eyebrow">Sistema de cobranças</span>
               <h2>Cobrança do semestre {inscricao.cobranca.semestre}</h2>
-              <p className="muted">Gerada em {formatDataHora(inscricao.cobranca.dataGeracao)}</p>
+              <p className="muted">
+                Sistema de cobranças · Gerada em {formatDataHora(inscricao.cobranca.dataGeracao)}
+              </p>
             </div>
             <div className="valor-total">
               <span className="muted small">{inscricao.cobranca.totalCreditos} créditos</span>
               <strong>{formatMoeda(inscricao.cobranca.valorTotal)}</strong>
             </div>
           </div>
-          <ul className="lista">
+          <ul className="lista lista-recibo">
             {inscricao.cobranca.itens.map((i) => (
               <li key={i.disciplinaId}>
-                {i.codigo} · {i.nome} <span className="muted">({i.creditos} créditos, {formatMoeda(i.valor)})</span>
+                <span className="lista-item">
+                  <span className="mono">{i.codigo}</span> · {i.nome}
+                </span>{' '}
+                <span className="muted lista-valor">
+                  ({i.creditos} créditos, {formatMoeda(i.valor)})
+                </span>
               </li>
             ))}
           </ul>
@@ -208,8 +246,8 @@ export default function MinhaMatricula() {
       {ofertadas.length === 0 ? (
         <Empty titulo="Nenhuma disciplina ofertada para o seu curso neste semestre" />
       ) : (
-        <div className="table-wrap card card-flush">
-          <table className="table">
+        <div className="table-wrap">
+          <table className="table tabela-ofertadas">
             <thead>
               <tr>
                 <th>Código</th>
@@ -223,34 +261,38 @@ export default function MinhaMatricula() {
             </thead>
             <tbody>
               {ofertadas.map((d) => (
-                <tr key={d.id}>
-                  <td className="mono">{d.codigo}</td>
-                  <td>{d.nome}</td>
-                  <td>{d.professor?.nome}</td>
-                  <td className="num">{d.creditos}</td>
-                  <td className="num">
+                <tr key={d.id} className={matriculadas.has(d.id) ? 'linha-matriculada' : undefined}>
+                  <td className="mono cel-codigo">{d.codigo}</td>
+                  <td className="cel-titulo">{d.nome}</td>
+                  <td data-label="Professor">{d.professor?.nome}</td>
+                  <td data-label="Créditos" className="num">
+                    {d.creditos}
+                  </td>
+                  <td data-label="Vagas" className="num">
                     {d.vagasDisponiveis} de {d.vagas}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <Badge status={d.status} rotulos={STATUS_DISCIPLINA} />
                   </td>
                   <td className="acoes">
                     {matriculadas.has(d.id) ? (
-                      <span className="badge badge-ok">Matriculado</span>
+                      <span className={`badge badge-ok carimbo${recente === d.id ? ' carimbo-novo' : ''}`}>Matriculado</span>
                     ) : aberto ? (
                       <>
                         <button
                           type="button"
-                          className="btn btn-primary btn-sm"
+                          className={`btn btn-primary btn-sm${processando === `${d.id}-OBRIGATORIA` ? ' is-busy so-spinner' : ''}`}
                           disabled={Boolean(processando)}
+                          aria-busy={processando === `${d.id}-OBRIGATORIA` || undefined}
                           onClick={() => matricular(d, 'OBRIGATORIA')}
                         >
                           {processando === `${d.id}-OBRIGATORIA` ? '...' : 'Obrigatória'}
                         </button>
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm"
+                          className={`btn btn-ghost btn-sm${processando === `${d.id}-OPTATIVA` ? ' is-busy so-spinner' : ''}`}
                           disabled={Boolean(processando)}
+                          aria-busy={processando === `${d.id}-OPTATIVA` || undefined}
                           onClick={() => matricular(d, 'OPTATIVA')}
                         >
                           {processando === `${d.id}-OPTATIVA` ? '...' : 'Optativa'}

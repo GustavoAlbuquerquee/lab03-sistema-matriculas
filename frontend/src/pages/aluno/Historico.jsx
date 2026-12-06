@@ -29,7 +29,7 @@ export default function Historico() {
       {semestres.map((s) => (
         <div key={s}>
           <h2 className="section-title">Semestre {s}</h2>
-          <div className="table-wrap card card-flush">
+          <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -45,17 +45,23 @@ export default function Historico() {
                 {matriculas
                   .filter((m) => m.semestre === s)
                   .map((m) => (
-                    <tr key={m.id}>
-                      <td>{descreverDisciplina(m.disciplina)}</td>
-                      <td>{TIPO_MATRICULA[m.tipo]}</td>
-                      <td>
+                    <tr key={m.id} className={m.status !== 'ATIVA' ? 'linha-inativa' : undefined}>
+                      <td className="cel-titulo">
+                        <span className="titulo-linha">{descreverDisciplina(m.disciplina)}</span>
+                      </td>
+                      <td data-label="Tipo">{TIPO_MATRICULA[m.tipo]}</td>
+                      <td data-label="Matrícula">
                         <Badge status={m.status} rotulos={STATUS_MATRICULA} />
                       </td>
-                      <td>
+                      <td data-label="Disciplina no semestre">
                         <Badge status={m.disciplina?.status} rotulos={STATUS_DISCIPLINA} />
                       </td>
-                      <td>{formatDataHora(m.dataMatricula)}</td>
-                      <td>{formatDataHora(m.dataCancelamento)}</td>
+                      <td data-label="Feita em" className="data">
+                        {formatDataHora(m.dataMatricula)}
+                      </td>
+                      <td data-label="Cancelada em" className="data">
+                        {formatDataHora(m.dataCancelamento)}
+                      </td>
                     </tr>
                   ))}
               </tbody>

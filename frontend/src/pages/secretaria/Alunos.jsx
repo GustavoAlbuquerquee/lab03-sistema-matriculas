@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api'
+import { IconeBusca, IconeMais } from '../../components/icones'
 import { Alert, Confirm, Empty, Field, Loading, Modal, PageHeader } from '../../components/ui'
 
 function AlunoForm({ inicial, cursos, onSalvo, onClose }) {
@@ -33,10 +34,10 @@ function AlunoForm({ inicial, cursos, onSalvo, onClose }) {
       <Alert onClose={() => setErro('')}>{erro}</Alert>
       <form className="form form-grid" onSubmit={salvar}>
         <Field label="Nome" full>
-          <input value={form.nome} onChange={set('nome')} required />
+          <input value={form.nome} onChange={set('nome')} required autoComplete="off" />
         </Field>
         <Field label="Número de matrícula">
-          <input value={form.matricula} onChange={set('matricula')} required />
+          <input className="mono" value={form.matricula} onChange={set('matricula')} required autoComplete="off" inputMode="numeric" />
         </Field>
         <Field label="Curso">
           <select value={form.cursoId} onChange={set('cursoId')} required>
@@ -49,7 +50,7 @@ function AlunoForm({ inicial, cursos, onSalvo, onClose }) {
           </select>
         </Field>
         <Field label="Login">
-          <input value={form.login} onChange={set('login')} required autoComplete="off" />
+          <input className="mono" value={form.login} onChange={set('login')} required autoComplete="off" spellCheck={false} autoCapitalize="none" />
         </Field>
         <Field label="Senha" hint={inicial ? 'Deixe em branco para manter a senha atual' : 'Mínimo de 6 caracteres'}>
           <input type="password" value={form.senha} onChange={set('senha')} required={!inicial} autoComplete="new-password" />
@@ -58,7 +59,7 @@ function AlunoForm({ inicial, cursos, onSalvo, onClose }) {
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={enviando}>
+          <button type="submit" className={`btn btn-primary${enviando ? ' is-busy' : ''}`} disabled={enviando}>
             {enviando ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
@@ -114,14 +115,20 @@ export default function Alunos() {
   return (
     <section>
       <PageHeader titulo="Alunos" descricao="Alunos cadastrados pela secretaria. Cada um acessa o sistema com o próprio login e senha.">
-        <input
-          type="search"
-          placeholder="Buscar por nome, matrícula ou login"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          aria-label="Buscar aluno"
-        />
+        <span className="busca">
+          <IconeBusca tamanho={18} className="busca-icone" />
+          <input
+            type="search"
+            placeholder="Buscar por nome, matrícula ou login"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            aria-label="Buscar aluno"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </span>
         <button type="button" className="btn btn-primary" onClick={() => setEditando(null)} disabled={cursos.length === 0}>
+          <IconeMais tamanho={18} />
           Novo aluno
         </button>
       </PageHeader>
@@ -131,7 +138,7 @@ export default function Alunos() {
       {visiveis.length === 0 ? (
         <Empty titulo="Nenhum aluno encontrado" />
       ) : (
-        <div className="table-wrap card card-flush">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -145,10 +152,16 @@ export default function Alunos() {
             <tbody>
               {visiveis.map((a) => (
                 <tr key={a.id}>
-                  <td>{a.nome}</td>
-                  <td className="mono">{a.matricula}</td>
-                  <td className="mono">{a.login}</td>
-                  <td>{a.curso?.nome || '-'}</td>
+                  <td className="cel-titulo">
+                    <span className="titulo-linha">{a.nome}</span>
+                  </td>
+                  <td data-label="Matrícula" className="mono">
+                    {a.matricula}
+                  </td>
+                  <td data-label="Login" className="mono">
+                    {a.login}
+                  </td>
+                  <td data-label="Curso">{a.curso?.nome || '-'}</td>
                   <td className="acoes">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditando(a)}>
                       Editar

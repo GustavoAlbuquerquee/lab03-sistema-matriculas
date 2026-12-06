@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SESSAO_EXPIRADA, clearCredentials, getToken, me } from './api'
+import { IconeSair, Marca } from './components/icones'
 import { Loading } from './components/ui'
 import Login from './pages/Login'
 import Historico from './pages/aluno/Historico'
@@ -40,6 +41,17 @@ export default function App() {
   const [usuario, setUsuario] = useState(() => (getToken() ? undefined : null))
   const [aviso, setAviso] = useState('')
   const [pagina, setPagina] = useState(null)
+  const navRef = useRef(null)
+
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return
+    const ativo = nav.querySelector('[aria-current="page"]')
+    if (!ativo) return
+    const destino = ativo.offsetLeft - (nav.clientWidth - ativo.offsetWidth) / 2
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    nav.scrollTo({ left: Math.max(0, destino), behavior: reduzido ? 'auto' : 'smooth' })
+  }, [pagina, usuario])
 
   useEffect(() => {
     if (usuario !== undefined) return
@@ -90,16 +102,19 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <a className="pular" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <header className={`topbar${menu.length > 3 ? ' topbar-longa' : ''}`}>
         <div className="topbar-inner">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">SM</span>
+            <Marca />
             <span className="brand-name">
               Sistema de Matrículas
               <small>Universidade · LAB03</small>
             </span>
           </div>
-          <nav className="nav" aria-label="Navegação principal">
+          <nav className="nav" aria-label="Navegação principal" ref={navRef}>
             {menu.map((m) => (
               <button
                 type="button"
@@ -118,14 +133,17 @@ export default function App() {
               <strong>{usuario.nome}</strong>
               <span>{subtitulo(usuario)}</span>
             </div>
-            <button type="button" className="btn btn-light btn-sm" onClick={sair}>
+            <button type="button" className="btn btn-light btn-sm btn-sair" onClick={sair}>
+              <IconeSair tamanho={18} />
               Sair
             </button>
           </div>
         </div>
       </header>
 
-      <main className="content">{Pagina && <Pagina key={`${usuario.id}-${atual.id}`} usuario={usuario} />}</main>
+      <main className="content" id="conteudo" tabIndex={-1}>
+        {Pagina && <Pagina key={`${usuario.id}-${atual.id}`} usuario={usuario} />}
+      </main>
 
       <footer className="footer">
         <span>LAB03 · Sistema de Matrículas</span>

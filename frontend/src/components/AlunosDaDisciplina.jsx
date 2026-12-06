@@ -25,8 +25,8 @@ export default function AlunosDaDisciplina({ disciplina }) {
       {matriculas.length === 0 ? (
         <Empty titulo="Nenhum aluno inscrito">Os alunos aparecem aqui assim que se matricularem nesta disciplina.</Empty>
       ) : (
-        <div className="table-wrap">
-          <table className="table">
+        <div className="table-wrap table-plana">
+          <table className="table tabela-alunos">
             <thead>
               <tr>
                 <th>#</th>
@@ -39,15 +39,21 @@ export default function AlunosDaDisciplina({ disciplina }) {
             </thead>
             <tbody>
               {matriculas.map((m, i) => (
-                <tr key={m.id}>
-                  <td className="muted">{i + 1}</td>
-                  <td>{m.aluno?.nome}</td>
-                  <td className="mono">{m.aluno?.matricula}</td>
-                  <td>{TIPO_MATRICULA[m.tipo]}</td>
-                  <td>
+                <tr key={m.id} className={m.status !== 'ATIVA' ? 'linha-inativa' : undefined}>
+                  <td className="muted num cel-ordem">{i + 1}</td>
+                  <td className="cel-titulo">
+                    <span className="titulo-linha">{m.aluno?.nome}</span>
+                  </td>
+                  <td data-label="Matrícula" className="mono">
+                    {m.aluno?.matricula}
+                  </td>
+                  <td data-label="Tipo">{TIPO_MATRICULA[m.tipo]}</td>
+                  <td data-label="Situação">
                     <Badge status={m.status} rotulos={STATUS_MATRICULA} />
                   </td>
-                  <td>{formatDataHora(m.dataMatricula)}</td>
+                  <td data-label="Inscrito em" className="data">
+                    {formatDataHora(m.dataMatricula)}
+                  </td>
                 </tr>
               ))}
             </tbody>

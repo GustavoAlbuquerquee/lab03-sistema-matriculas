@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api'
+import { IconeMais } from '../../components/icones'
 import { Alert, Confirm, Empty, Field, Loading, Modal, PageHeader } from '../../components/ui'
 
 function ProfessorForm({ inicial, onSalvo, onClose }) {
@@ -27,10 +28,10 @@ function ProfessorForm({ inicial, onSalvo, onClose }) {
       <Alert onClose={() => setErro('')}>{erro}</Alert>
       <form className="form" onSubmit={salvar}>
         <Field label="Nome">
-          <input value={form.nome} onChange={set('nome')} required />
+          <input value={form.nome} onChange={set('nome')} required autoComplete="off" />
         </Field>
         <Field label="Login">
-          <input value={form.login} onChange={set('login')} required autoComplete="off" />
+          <input className="mono" value={form.login} onChange={set('login')} required autoComplete="off" spellCheck={false} autoCapitalize="none" />
         </Field>
         <Field label="Senha" hint={inicial ? 'Deixe em branco para manter a senha atual' : 'Mínimo de 6 caracteres'}>
           <input type="password" value={form.senha} onChange={set('senha')} required={!inicial} autoComplete="new-password" />
@@ -39,7 +40,7 @@ function ProfessorForm({ inicial, onSalvo, onClose }) {
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={enviando}>
+          <button type="submit" className={`btn btn-primary${enviando ? ' is-busy' : ''}`} disabled={enviando}>
             {enviando ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
@@ -90,6 +91,7 @@ export default function Professores() {
     <section>
       <PageHeader titulo="Professores" descricao="Professores acessam o sistema para ver os alunos matriculados em suas disciplinas.">
         <button type="button" className="btn btn-primary" onClick={() => setEditando(null)}>
+          <IconeMais tamanho={18} />
           Novo professor
         </button>
       </PageHeader>
@@ -99,7 +101,7 @@ export default function Professores() {
       {professores.length === 0 ? (
         <Empty titulo="Nenhum professor cadastrado" />
       ) : (
-        <div className="table-wrap card card-flush">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -114,9 +116,15 @@ export default function Professores() {
                 const suas = disciplinas.filter((d) => d.professor?.id === p.id)
                 return (
                   <tr key={p.id}>
-                    <td>{p.nome}</td>
-                    <td className="mono">{p.login}</td>
-                    <td>{suas.length ? suas.map((d) => d.codigo).join(', ') : <span className="muted">Nenhuma</span>}</td>
+                    <td className="cel-titulo">
+                      <span className="titulo-linha">{p.nome}</span>
+                    </td>
+                    <td data-label="Login" className="mono">
+                      {p.login}
+                    </td>
+                    <td data-label="Disciplinas" className="mono">
+                      {suas.length ? suas.map((d) => d.codigo).join(', ') : <span className="muted">Nenhuma</span>}
+                    </td>
                     <td className="acoes">
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditando(p)}>
                         Editar

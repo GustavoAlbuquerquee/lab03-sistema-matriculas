@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import AlunosDaDisciplina from '../../components/AlunosDaDisciplina'
+import { IconeMais } from '../../components/icones'
 import { Alert, Badge, Confirm, Empty, Field, Loading, Modal, PageHeader } from '../../components/ui'
 import { STATUS_DISCIPLINA, descreverDisciplina } from '../../util'
 
@@ -46,10 +47,18 @@ function DisciplinaForm({ inicial, cursos, professores, semestrePadrao, onSalvo,
       <Alert onClose={() => setErro('')}>{erro}</Alert>
       <form className="form form-grid" onSubmit={salvar}>
         <Field label="Código">
-          <input value={form.codigo} onChange={set('codigo')} required placeholder="ES110" />
+          <input
+            className="mono"
+            value={form.codigo}
+            onChange={set('codigo')}
+            required
+            placeholder="ES110"
+            autoComplete="off"
+            spellCheck={false}
+          />
         </Field>
         <Field label="Nome">
-          <input value={form.nome} onChange={set('nome')} required />
+          <input value={form.nome} onChange={set('nome')} required autoComplete="off" />
         </Field>
         <Field label="Curso">
           <select value={form.cursoId} onChange={set('cursoId')} required>
@@ -72,7 +81,7 @@ function DisciplinaForm({ inicial, cursos, professores, semestrePadrao, onSalvo,
           </select>
         </Field>
         <Field label="Semestre" hint="Formato AAAA/1 ou AAAA/2">
-          <input value={form.semestre} onChange={set('semestre')} required />
+          <input className="mono" value={form.semestre} onChange={set('semestre')} required autoComplete="off" />
         </Field>
         <Field label="Créditos">
           <input type="number" min="1" value={form.creditos} onChange={set('creditos')} required />
@@ -84,7 +93,7 @@ function DisciplinaForm({ inicial, cursos, professores, semestrePadrao, onSalvo,
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={enviando}>
+          <button type="submit" className={`btn btn-primary${enviando ? ' is-busy' : ''}`} disabled={enviando}>
             {enviando ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
@@ -153,7 +162,7 @@ export default function Disciplinas() {
   return (
     <section>
       <PageHeader titulo="Disciplinas" descricao="Currículo ofertado em cada semestre, com professor responsável e vagas.">
-        <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por semestre">
+        <select className="filtro" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por semestre">
           <option value="">Todos os semestres</option>
           {semestres.map((s) => (
             <option key={s} value={s}>
@@ -167,6 +176,7 @@ export default function Disciplinas() {
           onClick={() => setEditando(null)}
           disabled={cursos.length === 0 || professores.length === 0}
         >
+          <IconeMais tamanho={18} />
           Nova disciplina
         </button>
       </PageHeader>
@@ -176,7 +186,7 @@ export default function Disciplinas() {
       {visiveis.length === 0 ? (
         <Empty titulo="Nenhuma disciplina neste filtro">Cadastre as disciplinas que serão ofertadas no semestre.</Empty>
       ) : (
-        <div className="table-wrap card card-flush">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -192,19 +202,23 @@ export default function Disciplinas() {
             </thead>
             <tbody>
               {visiveis.map((d) => (
-                <tr key={d.id}>
-                  <td className="mono">{d.codigo}</td>
-                  <td>
-                    {d.nome}
+                <tr key={d.id} className={d.status === 'CANCELADA' ? 'linha-inativa' : undefined}>
+                  <td className="mono cel-codigo">{d.codigo}</td>
+                  <td className="cel-titulo">
+                    <span className="titulo-linha">{d.nome}</span>
                     <span className="sub">{d.curso?.nome}</span>
                   </td>
-                  <td>{d.professor?.nome || '-'}</td>
-                  <td className="mono">{d.semestre}</td>
-                  <td className="num">{d.creditos}</td>
-                  <td className="num">
+                  <td data-label="Professor">{d.professor?.nome || '-'}</td>
+                  <td data-label="Semestre" className="mono">
+                    {d.semestre}
+                  </td>
+                  <td data-label="Créditos" className="num">
+                    {d.creditos}
+                  </td>
+                  <td data-label="Inscritos" className="num">
                     {d.inscritos}/{d.vagas}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <Badge status={d.status} rotulos={STATUS_DISCIPLINA} />
                   </td>
                   <td className="acoes">
