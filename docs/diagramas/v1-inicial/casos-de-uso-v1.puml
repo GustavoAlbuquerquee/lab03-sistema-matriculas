@@ -1,0 +1,39 @@
+@startuml casos-de-uso-v1
+title Diagrama de Casos de Uso - Versão 1 (modelo inicial, a partir da descrição do Product Owner)
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Usuário" as Usuario
+actor "Aluno" as Aluno
+actor "Professor" as Professor
+actor "Secretaria" as Secretaria
+actor "Sistema de Cobranças" as Cobrancas <<sistema externo>>
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Secretaria
+
+rectangle "Sistema de Matrículas" {
+  usecase "Realizar login" as UC01
+  usecase "Gerar currículo do semestre" as UC02
+  usecase "Manter disciplinas" as UC03
+  usecase "Manter professores" as UC04
+  usecase "Manter alunos" as UC05
+  usecase "Matricular-se em disciplina" as UC06
+  usecase "Cancelar matrícula" as UC07
+  usecase "Notificar sistema de cobranças" as UC08
+  usecase "Consultar alunos da disciplina" as UC09
+}
+
+Usuario --> UC01
+Secretaria --> UC02
+Secretaria --> UC03
+Secretaria --> UC04
+Secretaria --> UC05
+Aluno --> UC06
+Aluno --> UC07
+Professor --> UC09
+UC06 ..> UC08 : <<include>>
+UC08 --> Cobrancas
+@enduml

@@ -80,7 +80,7 @@
   > 💻 **Descrição:** O projeto é um protótipo acadêmico; não há ambiente de produção hospedado.
 * 📱 **Download Mobile:** não se aplica.
   > 📱 **Descrição:** O sistema é exclusivamente web; não há aplicativo mobile.
-* 📖 **Documentação:** [Histórias de Usuário](./docs/historias-de-usuario.md) | [Casos de Uso](./docs/diagramas/casos-de-uso.md) | [Diagrama de Classes](./docs/diagramas/classes.md) | [Diagrama de Pacotes](./docs/diagramas/pacotes.md)
+* 📖 **Documentação:** [Histórias de Usuário](./docs/historias-de-usuario.md) | [Casos de Uso](./docs/diagramas/casos-de-uso.md) | [Diagrama de Classes](./docs/diagramas/classes.md) | [Diagrama de Pacotes](./docs/diagramas/pacotes.md) | [Evolução dos Modelos](./docs/evolucao-dos-modelos.md)
   > 📚 **Descrição:** Documentação de análise e projeto do sistema (UML em PlantUML e Mermaid) e a [tabela de endpoints da API](#endpoints-da-api).
 
 ---
@@ -409,7 +409,7 @@ classDiagram
 
 ### Diagramas
 
-Todos os diagramas possuem fonte em **PlantUML** (`.puml`) e versão em **Mermaid** (`.md`), renderizada diretamente pelo GitHub. As versões anteriores dos modelos ficam registradas no histórico de commits do repositório.
+Todos os diagramas possuem fonte em **PlantUML** (`.puml`) e versão em **Mermaid** (`.md`), renderizada diretamente pelo GitHub. Os modelos têm duas versões: a **versão 1**, construída apenas a partir da descrição do Product Owner, em [`docs/diagramas/v1-inicial/`](./docs/diagramas/v1-inicial/), e a **versão 2**, final e alinhada ao código, na tabela abaixo. O que mudou entre elas, e por quê, está em [Evolução dos Modelos](./docs/evolucao-dos-modelos.md).
 
 | Artefato | Visualização (Mermaid) | Fonte (PlantUML) |
 | :--- | :---: | :---: |
@@ -417,6 +417,8 @@ Todos os diagramas possuem fonte em **PlantUML** (`.puml`) e versão em **Mermai
 | **Diagrama de Casos de Uso** | [casos-de-uso.md](./docs/diagramas/casos-de-uso.md) | [casos-de-uso.puml](./docs/diagramas/casos-de-uso.puml) |
 | **Diagrama de Classes** (domínio e camadas) | [classes.md](./docs/diagramas/classes.md) | [classes.puml](./docs/diagramas/classes.puml) |
 | **Diagrama de Pacotes** (visão lógica) | [pacotes.md](./docs/diagramas/pacotes.md) | [pacotes.puml](./docs/diagramas/pacotes.puml) |
+| **Versão 1: Casos de Uso e Classes** (modelo inicial) | [v1-inicial](./docs/diagramas/v1-inicial/README.md) | [casos-de-uso-v1.puml](./docs/diagramas/v1-inicial/casos-de-uso-v1.puml), [classes-v1.puml](./docs/diagramas/v1-inicial/classes-v1.puml) |
+| **Evolução dos Modelos** (versão 1 para versão 2) | [evolucao-dos-modelos.md](./docs/evolucao-dos-modelos.md) | não se aplica |
 
 ### Endpoints da API
 
@@ -653,10 +655,12 @@ serve -s frontend/dist
 ├── .env.example                      # 🔑 Nomes das variáveis do back-end (sem segredos).
 ├── docs/                             # 📚 Documentação de análise e projeto
 │   ├── historias-de-usuario.md       # 📝 Histórias de usuário (US01 a US16) com critérios de aceitação.
-│   └── diagramas/                    # 📐 Diagramas UML (PlantUML + Mermaid)
+│   ├── evolucao-dos-modelos.md       # 🔄 O que mudou da versão 1 para a versão 2 dos modelos, e por quê.
+│   └── diagramas/                    # 📐 Diagramas UML (PlantUML + Mermaid), versão 2 (final)
 │       ├── casos-de-uso.puml / .md   # 🎭 Diagrama de casos de uso.
 │       ├── classes.puml / .md        # 🧬 Diagrama de classes (domínio e camadas).
-│       └── pacotes.puml / .md        # 📦 Diagrama de pacotes (visão lógica).
+│       ├── pacotes.puml / .md        # 📦 Diagrama de pacotes (visão lógica).
+│       └── v1-inicial/               # 🗂️ Versão 1: casos de uso e classes a partir da descrição do Product Owner.
 │
 ├── frontend/                         # 📁 Aplicação React + Vite
 │   ├── .env.example                  # 🔑 Exemplo de variável VITE_API_URL.

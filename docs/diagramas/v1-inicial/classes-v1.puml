@@ -1,0 +1,85 @@
+@startuml classes-v1
+title Diagrama de Classes - Versão 1 (modelo inicial, a partir da descrição do Product Owner)
+skinparam classAttributeIconSize 0
+hide empty members
+
+abstract class Usuario {
+  - nome : String
+  - login : String
+  - senha : String
+  + autenticar(senha : String) : boolean
+}
+
+class Aluno {
+  - matricula : String
+  + matricular(disciplina : Disciplina, tipo : TipoMatricula) : void
+  + cancelarMatricula(disciplina : Disciplina) : void
+}
+
+class Professor {
+  + consultarAlunos(disciplina : Disciplina) : List<Aluno>
+}
+
+class Secretaria {
+  + gerarCurriculo(semestre : String) : void
+  + manterDisciplina(disciplina : Disciplina) : void
+  + manterProfessor(professor : Professor) : void
+  + manterAluno(aluno : Aluno) : void
+}
+
+class Curso {
+  - nome : String
+  - creditos : int
+}
+
+class Disciplina {
+  - nome : String
+  - ativa : boolean
+  - inscricoesAbertas : boolean
+  + inscrever(aluno : Aluno) : void
+  + verificarAtivacao() : void
+}
+
+class Matricula {
+  - tipo : TipoMatricula
+  - data : LocalDate
+}
+
+class PeriodoMatricula {
+  - dataInicio : LocalDate
+  - dataFim : LocalDate
+  + estaAberto() : boolean
+}
+
+class SistemaCobrancas <<sistema externo>> {
+  + notificar(aluno : Aluno, disciplinas : List<Disciplina>) : void
+}
+
+enum TipoMatricula {
+  OBRIGATORIA
+  OPTATIVA
+}
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Secretaria
+
+Curso "1" *-- "1..*" Disciplina : é constituído por
+Professor "1" -- "0..*" Disciplina : leciona
+Aluno "1" -- "0..6" Matricula
+Matricula "0..60" -- "1" Disciplina
+Matricula --> TipoMatricula
+Secretaria ..> PeriodoMatricula : define
+Aluno ..> SistemaCobrancas : é cobrado por
+
+note right of Matricula
+  4 OBRIGATORIA + 2 OPTATIVA por aluno,
+  somente durante o período de matrícula
+end note
+
+note right of Disciplina
+  ativa somente com 3 ou mais alunos
+  no fim do período; inscrições
+  encerradas ao atingir 60 alunos
+end note
+@enduml
